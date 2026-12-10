@@ -1,0 +1,18 @@
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.0
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports:
+      - "127.0.0.1:18097:8000"
+  objects:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${AWS_ACCESS_KEY_ID:?Configure the local S3 access key}
+      RUSTFS_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY:?Configure the local S3 secret key}
+      RUSTFS_CONSOLE_ENABLE: "false"
+    ports:
+      - "127.0.0.1:19097:9000"
+    volumes:
+      - evidence:/data
+volumes:
+  evidence:
