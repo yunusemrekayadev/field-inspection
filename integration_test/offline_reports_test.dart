@@ -28,6 +28,18 @@ void main() {
   const teamKey = String.fromEnvironment('INSPECTION_TEST_KEY');
   Finder id(String key) => find.byKey(ValueKey(key));
 
+  Future<void> waitFor(WidgetTester tester, Finder target) async {
+    for (var attempt = 0; attempt < 160; attempt++) {
+      if (target.evaluate().isNotEmpty) return;
+      final error = find.byType(SnackBar).evaluate().firstOrNull?.widget;
+      if (error case SnackBar(content: Text(data: final String message))) {
+        fail('The app showed: $message');
+      }
+      await tester.pump(const Duration(milliseconds: 125));
+    }
+    expect(target, findsOneWidget);
+  }
+
   Future<void> tap(
     WidgetTester tester,
     Finder target, {
@@ -82,7 +94,7 @@ void main() {
         await tap(tester, id('nav-/settings'));
         await tester.enterText(id('team-key'), teamKey);
         await tap(tester, id('connect'));
-        expect(find.text('Connected'), findsOneWidget);
+        await waitFor(tester, find.text('Connected'));
         await tap(tester, id('nav-/'));
       }
       await tap(tester, id('new-report'));
@@ -118,7 +130,7 @@ void main() {
       await tap(tester, id('nav-/queue'));
       expect(find.text('North valve gallery'), findsOneWidget);
       await tap(tester, id('send-queue'));
-      expect(find.text('No reports waiting to be sent.'), findsOneWidget);
+      await waitFor(tester, find.text('No reports waiting to be sent.'));
       await tap(tester, id('nav-/'));
       expect(find.text('Submitted'), findsOneWidget);
       await tap(tester, find.text('North valve gallery'));

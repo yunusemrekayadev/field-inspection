@@ -68,7 +68,7 @@ jobs:
           docker compose --env-file backend/.env -p field-inspection-ci -f backend/compose.yml up -d
           node --env-file=backend/.env backend/configure.mjs
           INSPECTION_LIVE_TEST=1 node --env-file=backend/.env --test backend/inspection.test.mjs
-          INSPECTION_S3_SIGN_ENDPOINT=http://10.0.2.2:19097 node --env-file=backend/.env backend/server.mjs >"$RUNNER_TEMP/field-api.log" 2>&1 &
+          nohup node --env-file=backend/.env backend/server.mjs >"$RUNNER_TEMP/field-api.log" 2>&1 </dev/null &
           ready=0
           for attempt in {1..15}; do
             if curl -fsS http://127.0.0.1:8797/health >/dev/null; then ready=1; break; fi
@@ -80,7 +80,7 @@ jobs:
           file="$RUNNER_TEMP/field-integration.json"
           echo "INSPECTION_TEST_DEFINES=$file" >> "$GITHUB_ENV"
           umask 077
-          printf '{"INSPECTION_BACKEND":"aws","INSPECTION_API_URL":"http://10.0.2.2:8797/","INSPECTION_TEST_KEY":"%s"}\n' "$key" > "$file"
+          printf '{"INSPECTION_BACKEND":"aws","INSPECTION_API_URL":"http://127.0.0.1:8797/","INSPECTION_TEST_KEY":"%s"}\n' "$key" > "$file"
       - name: Enable KVM for the Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -96,6 +96,9 @@ jobs:
             adb shell wm size 320x640
             adb shell wm density 160
             flutter test --no-pub integration_test -d emulator-5554
+            curl --fail --silent --show-error http://127.0.0.1:8797/health
+            adb -s emulator-5554 reverse tcp:8797 tcp:8797
+            adb -s emulator-5554 reverse tcp:19097 tcp:19097
             flutter test --no-pub integration_test -d emulator-5554 --dart-define-from-file="$INSPECTION_TEST_DEFINES"
 
   publish-preview:
