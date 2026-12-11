@@ -4,16 +4,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme.dart';
 import '../domain/reports.dart';
 import 'inspection_app.dart';
 import 'reports_cubit.dart';
 
-class ReportPage extends StatelessWidget {
+class ReportPage extends StatefulWidget {
   const ReportPage({required this.id, super.key});
   final String id;
 
   @override
+  State<ReportPage> createState() => _ReportPageState();
+}
+
+class _ReportPageState extends State<ReportPage> {
+  var _editor = GlobalKey<_DraftEditorState>();
+
+  @override
+  void didUpdateWidget(ReportPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) _editor = GlobalKey<_DraftEditorState>();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final id = widget.id;
     final state = context.watch<ReportsCubit>().state;
     final report = state.report(id);
     final l = strings(context);
@@ -30,8 +45,11 @@ class ReportPage extends StatelessWidget {
                   : Text(l.emptyReports),
             )
           : report.status == ReportStatus.draft
-          ? _DraftEditor(key: ValueKey(id), report: report)
+          ? _DraftEditor(key: _editor, report: report)
           : _Review(report: report),
+      bottomNavigationBar: report?.status == ReportStatus.draft
+          ? _DraftActions(_editor)
+          : null,
     );
   }
 }
@@ -152,122 +170,211 @@ class _DraftEditorState extends State<_DraftEditor> {
       key: _form,
       child: PageContent(
         children: [
-          StatusBadge(widget.report.status),
-          const SizedBox(height: 16),
-          TextFormField(
-            key: const ValueKey('site'),
-            controller: _site,
-            readOnly: busy,
-            decoration: InputDecoration(labelText: l.site),
-            validator: required,
-            maxLength: 80,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-          ),
-          TextFormField(
-            key: const ValueKey('notes'),
-            controller: _notes,
-            readOnly: busy,
-            decoration: InputDecoration(
-              labelText: l.notes,
-              alignLabelWithHint: true,
-            ),
-            validator: required,
-            maxLength: 1500,
-            minLines: 3,
-            maxLines: 6,
-            textCapitalization: TextCapitalization.sentences,
-          ),
-          const SizedBox(height: 4),
-          DropdownButtonFormField<Category>(
-            initialValue: _category,
-            decoration: InputDecoration(labelText: l.category),
-            items: [
-              for (final value in Category.values)
-                DropdownMenuItem(
-                  value: value,
-                  child: Text(l.forCategory(value)),
-                ),
-            ],
-            onChanged: busy
-                ? null
-                : (value) {
-                    if (value != null) setState(() => _category = value);
-                  },
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<Severity>(
-            initialValue: _severity,
-            decoration: InputDecoration(labelText: l.severity),
-            items: [
-              for (final value in Severity.values)
-                DropdownMenuItem(
-                  value: value,
-                  child: Text(l.forSeverity(value)),
-                ),
-            ],
-            onChanged: busy
-                ? null
-                : (value) {
-                    if (value != null) setState(() => _severity = value);
-                  },
-          ),
-          const SizedBox(height: 22),
-          Text(l.photo, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          if (widget.report.evidence == null) Text(l.photoHint),
-          if (widget.report.evidence != null)
-            EvidenceView(report: widget.report),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _attach(PhotoKind.camera),
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(l.camera),
-              ),
-              OutlinedButton.icon(
-                key: const ValueKey('gallery'),
-                onPressed: busy ? null : () => _attach(PhotoKind.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
-                label: Text(l.gallery),
-              ),
-              if (cubit.demo)
-                TextButton(
-                  key: const ValueKey('sample'),
-                  onPressed: busy ? null : () => _attach(PhotoKind.sample),
-                  child: Text(l.sample),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (busy) const LinearProgressIndicator(),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              FilledButton.icon(
-                key: const ValueKey('enqueue'),
-                onPressed: busy ? null : () => _submit(queue: true),
-                icon: const Icon(Icons.cloud_upload_outlined),
-                label: Text(l.enqueue),
-              ),
-              OutlinedButton(
-                key: const ValueKey('save'),
-                onPressed: busy ? null : () => _submit(queue: false),
-                child: Text(l.save),
-              ),
-            ],
-          ),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(
+            child: StatusBadge(widget.report.status),
+          ),
+          const SizedBox(height: 14),
+          SectionCard(
+            icon: Icons.photo_camera_outlined,
+            title: l.photo,
+            children: [
+              if (widget.report.evidence == null)
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.add_a_photo_outlined,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(l.photoHint)),
+                    ],
+                  ),
+                ),
+              if (widget.report.evidence != null)
+                EvidenceView(report: widget.report),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : () => _attach(PhotoKind.camera),
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(l.camera),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('gallery'),
+                    onPressed: busy ? null : () => _attach(PhotoKind.gallery),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text(l.gallery),
+                  ),
+                  if (cubit.demo)
+                    TextButton.icon(
+                      key: const ValueKey('sample'),
+                      onPressed: busy ? null : () => _attach(PhotoKind.sample),
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: Text(l.sample),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          SectionCard(
+            icon: Icons.place_outlined,
+            title: l.observation,
+            children: [
+              TextFormField(
+                key: const ValueKey('site'),
+                controller: _site,
+                readOnly: busy,
+                decoration: InputDecoration(
+                  labelText: l.site,
+                  prefixIcon: const Icon(Icons.location_on_outlined),
+                ),
+                validator: required,
+                maxLength: 80,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+              ),
+              TextFormField(
+                key: const ValueKey('notes'),
+                controller: _notes,
+                readOnly: busy,
+                decoration: InputDecoration(
+                  labelText: l.notes,
+                  alignLabelWithHint: true,
+                ),
+                validator: required,
+                maxLength: 1500,
+                minLines: 3,
+                maxLines: 6,
+                textCapitalization: TextCapitalization.sentences,
+              ),
+            ],
+          ),
+          SectionCard(
+            icon: Icons.label_outline_rounded,
+            title: l.classification,
+            children: [
+              DropdownButtonFormField<Category>(
+                initialValue: _category,
+                borderRadius: BorderRadius.circular(16),
+                decoration: InputDecoration(
+                  labelText: l.category,
+                  prefixIcon: Icon(categoryIcon(_category)),
+                ),
+                items: [
+                  for (final value in Category.values)
+                    DropdownMenuItem(
+                      value: value,
+                      child: Text(l.forCategory(value)),
+                    ),
+                ],
+                onChanged: busy
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => _category = value);
+                        }
+                      },
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<Severity>(
+                initialValue: _severity,
+                borderRadius: BorderRadius.circular(16),
+                decoration: InputDecoration(
+                  labelText: l.severity,
+                  prefixIcon: Icon(
+                    severityIcon(_severity),
+                    color: context.field.severity(_severity),
+                  ),
+                ),
+                items: [
+                  for (final value in Severity.values)
+                    DropdownMenuItem(
+                      value: value,
+                      child: Text(l.forSeverity(value)),
+                    ),
+                ],
+                onChanged: busy
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => _severity = value);
+                        }
+                      },
+              ),
+            ],
+          ),
+          Center(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
               onPressed: busy ? null : _discard,
-              child: Text(l.discard),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: Text(l.discard),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DraftActions extends StatelessWidget {
+  const _DraftActions(this.editor);
+  final GlobalKey<_DraftEditorState> editor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = strings(context);
+    final busy = context.select((ReportsCubit cubit) => cubit.state.busy);
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (busy) const LinearProgressIndicator(minHeight: 3),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('save'),
+                      onPressed: busy
+                          ? null
+                          : () => editor.currentState?._submit(queue: false),
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(l.save),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('enqueue'),
+                      onPressed: busy
+                          ? null
+                          : () => editor.currentState?._submit(queue: true),
+                      icon: const Icon(Icons.cloud_upload_outlined),
+                      label: Text(l.enqueue),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -310,12 +417,12 @@ class _EvidenceViewState extends State<EvidenceView> {
         final bytes = snapshot.data;
         if (bytes == null) return Text(l.noPhoto);
         return ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           child: Image.memory(
             bytes,
             key: const ValueKey('evidence-image'),
             width: double.infinity,
-            height: 200,
+            height: 210,
             fit: BoxFit.cover,
             semanticLabel: l.photo,
           ),
@@ -337,52 +444,115 @@ class _Review extends StatelessWidget {
     String date(DateTime value) =>
         '${locales.formatMediumDate(value.toLocal())} · '
         '${locales.formatTimeOfDay(TimeOfDay.fromDateTime(value.toLocal()))}';
+    final theme = Theme.of(context);
+    final palette = context.field;
     return PageContent(
       children: [
-        Text(report.site, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: StatusBadge(report.status),
+        Card(
+          margin: const EdgeInsets.only(bottom: 14),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StatusBadge(report.status),
+                const SizedBox(height: 12),
+                Text(report.site, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    TagPill(
+                      icon: categoryIcon(report.category),
+                      label: l.forCategory(report.category),
+                      color: palette.category(report.category),
+                    ),
+                    TagPill(
+                      icon: severityIcon(report.severity),
+                      label: l.forSeverity(report.severity),
+                      color: palette.severity(report.severity),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${l.observed}  ${date(report.observedAt)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          '${l.forCategory(report.category)} · ${l.forSeverity(report.severity)}',
+        SectionCard(
+          icon: Icons.notes_rounded,
+          title: l.notes,
+          children: [
+            SelectableText(
+              report.notes,
+              style: theme.textTheme.bodyLarge?.copyWith(height: 1.45),
+            ),
+          ],
         ),
-        Text('${l.observed}  ${date(report.observedAt)}'),
-        const SizedBox(height: 20),
-        Text(l.notes, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        SelectableText(report.notes),
-        const SizedBox(height: 20),
-        Text(l.photo, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        EvidenceView(report: report),
-        const SizedBox(height: 16),
+        SectionCard(
+          icon: Icons.photo_camera_outlined,
+          title: l.photo,
+          children: [EvidenceView(report: report)],
+        ),
         if (report.receipt case final receipt?)
           Card(
             key: const ValueKey('receipt'),
+            margin: const EdgeInsets.only(bottom: 14),
+            color: palette.submitted.withValues(alpha: 0.12),
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    l.receipt,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Icon(Icons.verified_rounded, color: palette.submitted),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l.receipt, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        SelectableText(
+                          receipt.id,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        Text(
+                          date(receipt.submittedAt),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
-                  SelectableText(receipt.id),
-                  Text(date(receipt.submittedAt)),
                 ],
               ),
             ),
           ),
         if (report.status == ReportStatus.queued) ...[
-          if (report.issue case final issue?) Text(l.forIssue(issue)),
+          if (report.issue case final issue?) InlineNotice(l.forIssue(issue)),
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
-            child: FilledButton(
+            child: FilledButton.icon(
+              icon: const Icon(Icons.sync_rounded),
               onPressed: bloc.state.busy
                   ? null
                   : () async {
@@ -392,7 +562,7 @@ class _Review extends StatelessWidget {
                         notify(context, l.forIssue(issue));
                       }
                     },
-              child: Text(report.issue == null ? l.sync : l.retry),
+              label: Text(report.issue == null ? l.sync : l.retry),
             ),
           ),
         ],

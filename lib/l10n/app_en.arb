@@ -76,5 +76,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "preferences": "Preferences",
+  "connection": "Connection",
+  "classification": "Classification",
+  "observation": "What you observed",
+  "location": "Location"
 }

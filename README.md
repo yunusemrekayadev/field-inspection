@@ -6,9 +6,33 @@ Field Inspection is project 15 in the Flutter portfolio. Field crews can documen
 
 ## Screenshots
 
-| Submitted report | Upload queue |
-| --- | --- |
-| ![Submitted inspection report showing an evidence photo](docs/screenshots/report.png) | ![An inspection pending in the upload queue](docs/screenshots/queue.png) |
+### Light theme
+
+| Site reports | Edit draft | Upload queue |
+| --- | --- | --- |
+| <img src="docs/screenshots/reports.png" width="200" alt="Site reports with the petrol hero, a safety-orange new report button, and report cards with status and severity pills"> | <img src="docs/screenshots/editor.png" width="200" alt="Draft editor with the evidence photo first, observation and classification cards, and a pinned save and queue bar"> | <img src="docs/screenshots/queue.png" width="200" alt="Upload queue with a queued report and the send button"> |
+
+| Report details | Settings | Empty state |
+| --- | --- | --- |
+| <img src="docs/screenshots/report.png" width="200" alt="Submitted report with category and severity pills, observation, evidence photo, and receipt"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with preference and demo workspace cards"> | <img src="docs/screenshots/empty.png" width="200" alt="Empty site reports list"> |
+
+### Dark theme
+
+| Site reports | Edit draft | Upload queue |
+| --- | --- | --- |
+| <img src="docs/screenshots/reports-dark.png" width="200" alt="Site reports with the petrol hero, a safety-orange new report button, and report cards with status and severity pills in the dark theme"> | <img src="docs/screenshots/editor-dark.png" width="200" alt="Draft editor with the evidence photo first, observation and classification cards, and a pinned save and queue bar in the dark theme"> | <img src="docs/screenshots/queue-dark.png" width="200" alt="Upload queue with a queued report and the send button in the dark theme"> |
+
+| Report details | Settings | Empty state |
+| --- | --- | --- |
+| <img src="docs/screenshots/report-dark.png" width="200" alt="Submitted report with category and severity pills, observation, evidence photo, and receipt in the dark theme"> | <img src="docs/screenshots/settings-dark.png" width="200" alt="Settings with preference and demo workspace cards in the dark theme"> | <img src="docs/screenshots/empty-dark.png" width="200" alt="Empty site reports list in the dark theme"> |
+
+### Turkish
+
+| Saha raporları | Taslağı düzenle | Rapor ayrıntıları (koyu) | Ayarlar (koyu) |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/reports-tr.png" width="200" alt="Turkish site reports"> | <img src="docs/screenshots/editor-tr.png" width="200" alt="Turkish draft editor"> | <img src="docs/screenshots/report-tr-dark.png" width="200" alt="Turkish report details in the dark theme"> | <img src="docs/screenshots/settings-tr-dark.png" width="200" alt="Turkish settings in the dark theme"> |
+
+Every screen is also captured as `*-tr.png` and `*-tr-dark.png` in [`docs/screenshots`](docs/screenshots).
 
 ## Features
 
@@ -17,6 +41,15 @@ Field Inspection is project 15 in the Flutter portfolio. Field crews can documen
 - Review a receipt after the backend verifies the uploaded photo.
 - Try the sample report and simulated offline mode without an account or backend.
 - Use English or Turkish and light, dark, or system appearance. Navigation adapts from a bottom bar on phones to a rail on wider screens.
+
+## Design and theming
+
+The interface uses Material 3 with a deep petrol-teal palette and a high-visibility safety orange accent for the main actions. All tokens live in [`lib/core/theme.dart`](lib/core/theme.dart).
+
+- `buildFieldTheme(Brightness)` derives the color scheme from a petrol seed (`#245C6B`) with tuned cool surfaces and styles cards, chips, filled inputs, buttons, switches, the navigation bar and rail, dialogs, and snack bars in one place.
+- The `FieldPalette` theme extension holds the hero gradient, the orange accent, a color for each report status (draft, queued, submitted), each category (maintenance, safety, quality), and each severity (low, medium, high). Each token has a light and a dark value, and widgets read them through `context.field`.
+- Report cards show a category icon tile with status and severity pills. The draft editor puts the evidence photo first and keeps Save draft and Add to queue pinned at the bottom of the screen, so the main actions are always one tap away in the field.
+- The app follows the system light or dark mode by default, and Settings can force either one. Every screen is designed for both English and Turkish.
 
 ## Technology and decisions
 

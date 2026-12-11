@@ -69,5 +69,10 @@
   "noPhoto": "Fotoğrafa erişilemiyor",
   "sampleSite": "Pompa odası · Batı kanadı",
   "sampleNotes": "Vana flanşında yüzey korozyonu görülüyor. Bakım incelemesi talep edin.",
-  "reportsCount": "{count} rapor"
+  "reportsCount": "{count} rapor",
+  "preferences": "Tercihler",
+  "connection": "Bağlantı",
+  "classification": "Sınıflandırma",
+  "observation": "Gözleminiz",
+  "location": "Konum"
 }
